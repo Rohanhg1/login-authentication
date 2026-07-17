@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - Django Auth{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Profile Header -->
+            <div class="card card-glass mb-4">
+                <div class="card-body p-4 p-md-5">
+                    <div class="d-flex flex-column flex-md-row align-items-center gap-4">
+                        <div class="avatar-xl">
+                            {{ profile_user.first_name.0 }}{{ profile_user.last_name.0 }}
+                        </div>
+                        <div class="text-center text-md-start flex-grow-1">
+                            <h2 class="fw-bold mb-1">{{ profile_user.full_name }}</h2>
+                            <p class="text-muted mb-2">
+                                <i class="bi bi-envelope me-1"></i> {{ profile_user.email }}
+                                {% if profile_user.is_email_verified %}
+                                <span class="badge bg-success ms-2"><i class="bi bi-check-circle"></i> Verified</span>
+                                {% else %}
+                                <span class="badge bg-warning ms-2"><i class="bi bi-clock"></i> Unverified</span>
+                                {% endif %}
+                            </p>
+                            <span class="badge bg-{{ profile_user.role|lower }}-role fs-6">
+                                <i class="bi bi-person-badge me-1"></i> {{ profile_user.get_role_display }}
+                            </span>
+                        </div>
+                        <div class="text-center text-md-end">
+                            <a href="{% url 'accounts:edit_profile' %}" class="btn btn-primary btn-glow">
+                                <i class="bi bi-pencil-square me-1"></i> Edit Profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Details -->
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card card-glass h-100">
+                        <div class="card-header card-header-glass">
+                            <h5 class="mb-0"><i class="bi bi-person me-2"></i>Personal Information</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">First Name</label>
+                                <p class="fw-medium">{{ profile_user.first_name|default:"Not set" }}</p>
+                            </div>
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Last Name</label>
+                                <p class="fw-medium">{{ profile_user.last_name|default:"Not set" }}</p>
+                            </div>
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Username</label>
+                                <p class="fw-medium">@{{ profile_user.username }}</p>
+                            </div>
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Date of Birth</label>
+                                <p class="fw-medium">{{ profile_user.date_of_birth|date:"F d, Y"|default:"Not set" }}</p>
+                            </div>
+                            <div class="profile-field mb-0">
+                                <label class="text-muted small text-uppercase">Bio</label>
+                                <p class="fw-medium mb-0">{{ profile_user.bio|default:"No bio added yet" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card card-glass h-100">
+                        <div class="card-header card-header-glass">
+                            <h5 class="mb-0"><i class="bi bi-geo-alt me-2"></i>Contact & Location</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Email</label>
+                                <p class="fw-medium">{{ profile_user.email }}</p>
+                            </div>
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Phone Number</label>
+                                <p class="fw-medium">{{ profile_user.phone_number|default:"Not set" }}</p>
+                            </div>
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Address</label>
+                                <p class="fw-medium">{{ profile_user.address|default:"Not set" }}</p>
+                            </div>
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">City</label>
+                                <p class="fw-medium">{{ profile_user.city|default:"Not set" }}</p>
+                            </div>
+                            <div class="profile-field mb-0">
+                                <label class="text-muted small text-uppercase">Country</label>
+                                <p class="fw-medium mb-0">{{ profile_user.country|default:"Not set" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Info -->
+            <div class="card card-glass mt-4">
+                <div class="card-header card-header-glass">
+                    <h5 class="mb-0"><i class="bi bi-shield me-2"></i>Account Information</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row">
+                        <div class="col-sm-4">
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Member Since</label>
+                                <p class="fw-medium">{{ profile_user.date_joined|date:"F d, Y" }}</p>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Last Login</label>
+                                <p class="fw-medium">{{ profile_user.last_login|date:"F d, Y H:i"|default:"Never" }}</p>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="profile-field">
+                                <label class="text-muted small text-uppercase">Last Updated</label>
+                                <p class="fw-medium">{{ profile_user.updated_at|date:"F d, Y H:i" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

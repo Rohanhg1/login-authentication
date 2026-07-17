@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Protected Page - Django Auth{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card card-glass">
+                <div class="card-body p-5 text-center">
+                    <div class="auth-logo success-logo mb-4">
+                        <i class="bi bi-shield-fill-check"></i>
+                    </div>
+                    <h2 class="fw-bold mb-3">Protected Content</h2>
+                    <p class="text-muted mb-4">
+                        This page is only accessible to users with a <strong>verified email address</strong>.
+                        If you're seeing this, your email has been verified and your account is fully authenticated.
+                    </p>
+                    <div class="card card-glass mb-4">
+                        <div class="card-body p-4">
+                            <div class="row text-start">
+                                <div class="col-sm-6">
+                                    <p class="mb-2"><strong>User:</strong> {{ user.full_name }}</p>
+                                    <p class="mb-2"><strong>Email:</strong> {{ user.email }}</p>
+                                    <p class="mb-0"><strong>Role:</strong> {{ user.get_role_display }}</p>
+                                </div>
+                                <div class="col-sm-6">
+                                    <p class="mb-2"><strong>Email Verified:</strong>
+                                        <span class="badge bg-success">Yes</span>
+                                    </p>
+                                    <p class="mb-2"><strong>Session Active:</strong>
+                                        <span class="badge bg-success">Yes</span>
+                                    </p>
+                                    <p class="mb-0"><strong>Auth Method:</strong> Session + bcrypt</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{% url 'accounts:dashboard' %}" class="btn btn-primary btn-glow px-4">
+                        <i class="bi bi-arrow-left me-2"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Django Auth{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Welcome Banner -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card card-glass welcome-banner">
+                <div class="card-body p-4 p-md-5">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h2 class="fw-bold mb-2">
+                                Welcome back, <span class="text-gradient">{{ user.full_name }}</span>! 👋
+                            </h2>
+                            <p class="text-muted mb-0">
+                                Here's an overview of your account. You're logged in as
+                                <span class="badge bg-{{ user.role|lower }}-role">{{ user.get_role_display }}</span>
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                            <a href="{% url 'accounts:edit_profile' %}" class="btn btn-outline-light me-2">
+                                <i class="bi bi-pencil-square"></i> Edit Profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Verification Alert -->
+    {% if not user.is_email_verified %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-warning alert-glass d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <strong>Email not verified!</strong> Please verify your email address to access all features.
+                </div>
+                <a href="{% url 'accounts:resend_verification' %}" class="btn btn-warning btn-sm">
+                    <i class="bi bi-envelope-check"></i> Resend Verification Email
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-glass stat-card">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <p class="text-muted mb-1 small text-uppercase fw-semibold">Account Status</p>
+                            <h4 class="mb-0 fw-bold">
+                                {% if user.is_active %}
+                                <span class="text-success">Active</span>
+                                {% else %}
+                                <span class="text-danger">Inactive</span>
+                                {% endif %}
+                            </h4>
+                        </div>
+                        <div class="stat-icon bg-success-subtle">
+                            <i class="bi bi-shield-check text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-glass stat-card">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <p class="text-muted mb-1 small text-uppercase fw-semibold">Email</p>
+                            <h4 class="mb-0 fw-bold">
+                                {% if user.is_email_verified %}
+                                <span class="text-success">Verified</span>
+                                {% else %}
+                                <span class="text-warning">Pending</span>
+                                {% endif %}
+                            </h4>
+                        </div>
+                        <div class="stat-icon bg-warning-subtle">
+                            <i class="bi bi-envelope-check text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-glass stat-card">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <p class="text-muted mb-1 small text-uppercase fw-semibold">Role</p>
+                            <h4 class="mb-0 fw-bold text-info">{{ user.get_role_display }}</h4>
+                        </div>
+                        <div class="stat-icon bg-info-subtle">
+                            <i class="bi bi-person-badge text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-glass stat-card">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <p class="text-muted mb-1 small text-uppercase fw-semibold">Member Since</p>
+                            <h4 class="mb-0 fw-bold text-primary">{{ user.date_joined|date:"M Y" }}</h4>
+                        </div>
+                        <div class="stat-icon bg-primary-subtle">
+                            <i class="bi bi-calendar-event text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Stats -->
+    {% if user.is_admin and total_users %}
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart me-2"></i>Admin Overview</h5>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-glass stat-card">
+                <div class="card-body p-4 text-center">
+                    <div class="stat-number text-gradient">{{ total_users }}</div>
+                    <p class="text-muted mb-0">Total Users</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-glass stat-card">
+                <div class="card-body p-4 text-center">
+                    <div class="stat-number text-success">{{ verified_users }}</div>
+                    <p class="text-muted mb-0">Verified Users</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="row g-4">
+        <div class="col-12">
+            <h5 class="fw-bold mb-3"><i class="bi bi-lightning me-2"></i>Quick Actions</h5>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <a href="{% url 'accounts:profile' %}" class="card card-glass action-card text-decoration-none">
+                <div class="card-body p-4 text-center">
+                    <div class="action-icon mb-3">
+                        <i class="bi bi-person-circle"></i>
+                    </div>
+                    <h6 class="fw-semibold">View Profile</h6>
+                    <p class="text-muted small mb-0">See your account details</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <a href="{% url 'accounts:edit_profile' %}" class="card card-glass action-card text-decoration-none">
+                <div class="card-body p-4 text-center">
+                    <div class="action-icon mb-3">
+                        <i class="bi bi-pencil-square"></i>
+                    </div>
+                    <h6 class="fw-semibold">Edit Profile</h6>
+                    <p class="text-muted small mb-0">Update your information</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <a href="{% url 'accounts:change_password' %}" class="card card-glass action-card text-decoration-none">
+                <div class="card-body p-4 text-center">
+                    <div class="action-icon mb-3">
+                        <i class="bi bi-key-fill"></i>
+                    </div>
+                    <h6 class="fw-semibold">Change Password</h6>
+                    <p class="text-muted small mb-0">Update your password</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <a href="{% url 'accounts:protected' %}" class="card card-glass action-card text-decoration-none">
+                <div class="card-body p-4 text-center">
+                    <div class="action-icon mb-3">
+                        <i class="bi bi-lock-fill"></i>
+                    </div>
+                    <h6 class="fw-semibold">Protected Page</h6>
+                    <p class="text-muted small mb-0">Access secured content</p>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
