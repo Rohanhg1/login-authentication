@@ -8,8 +8,12 @@ class EmailBackend(ModelBackend):
     """Authenticate using email address instead of username."""
 
     def authenticate(self, request, username=None, password=None, **kwargs):
+        email = username or kwargs.get('email')
+        if not email:
+            return None
+
         try:
-            user = User.objects.get(email=username.lower())
+            user = User.objects.get(email=email.lower())
         except User.DoesNotExist:
             return None
 

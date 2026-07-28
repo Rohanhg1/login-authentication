@@ -232,13 +232,6 @@ class EditProfileForm(forms.ModelForm):
             'type': 'date',
         })
     )
-    profile_picture = forms.ImageField(
-        required=False,
-        widget=forms.FileInput(attrs={
-            'class': 'form-control',
-            'accept': 'image/*',
-        })
-    )
     address = forms.CharField(
         max_length=255,
         required=False,
@@ -268,7 +261,7 @@ class EditProfileForm(forms.ModelForm):
         model = User
         fields = [
             'first_name', 'last_name', 'bio', 'phone_number',
-            'date_of_birth', 'profile_picture', 'address', 'city', 'country'
+            'date_of_birth', 'address', 'city', 'country'
         ]
 
     def clean_phone_number(self):
