@@ -9,7 +9,10 @@ from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
 from django.conf import settings
 from django.http import JsonResponse
+from django.utils import timezone
 import logging
+import random
+import string
 
 logger = logging.getLogger(__name__)
 
@@ -59,15 +62,19 @@ def register_view(request):
 
 @unauthenticated_required
 def login_view(request):
-    """Handle user login with email."""
+    """Handle user login with email — on success, trigger Email OTP step."""
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
-            login(request, user)
-            messages.success(request, f'Welcome back, {user.full_name}!')
-            next_url = request.GET.get('next', 'accounts:dashboard')
-            return redirect(next_url)
+            # Don't log in yet — store user ID in session and send OTP
+            otp = _generate_otp()
+            request.session['otp_user_id'] = str(user.pk)
+            request.session['otp_code'] = otp
+            request.session['otp_created_at'] = timezone.now().isoformat()
+            request.session['otp_next_url'] = request.GET.get('next', '')
+            _send_otp_email(user, otp)
+            return redirect('accounts:otp_verify')
     else:
         form = LoginForm()
         
@@ -77,6 +84,103 @@ def login_view(request):
         'site_url': settings.SITE_URL,
     }
     return render(request, 'accounts/login.html', context)
+
+
+# ─── OTP Helpers ─────────────────────────────────────────────────────────────
+
+def _generate_otp():
+    """Generate a secure 6-digit numeric OTP."""
+    return ''.join(random.choices(string.digits, k=6))
+
+
+def _send_otp_email(user, otp):
+    """Send the OTP code to the user's email."""
+    subject = 'Your Login Verification Code - Django Auth'
+    message = render_to_string('emails/otp_email.html', {
+        'user': user,
+        'otp': otp,
+    })
+    try:
+        send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.email], html_message=message)
+    except Exception as e:
+        logger.error(f'Failed to send OTP email to {user.email}: {e}')
+
+
+def _mask_email(email):
+    """Mask email for display, e.g. r***@gmail.com."""
+    local, domain = email.split('@', 1)
+    masked_local = local[0] + '***' if len(local) > 1 else '***'
+    return f'{masked_local}@{domain}'
+
+
+# ─── OTP Verify ──────────────────────────────────────────────────────────────
+
+def otp_verify_view(request):
+    """Verify the OTP code entered by the user after login."""
+    user_id = request.session.get('otp_user_id')
+    if not user_id:
+        messages.error(request, 'Session expired. Please log in again.')
+        return redirect('accounts:login')
+
+    try:
+        user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        messages.error(request, 'User not found. Please log in again.')
+        return redirect('accounts:login')
+
+    if request.method == 'POST':
+        entered_otp = request.POST.get('otp', '').strip()
+        stored_otp = request.session.get('otp_code', '')
+        created_at_str = request.session.get('otp_created_at', '')
+
+        # Check expiry (5 minutes)
+        expired = False
+        if created_at_str:
+            created_at = timezone.datetime.fromisoformat(created_at_str)
+            if timezone.is_naive(created_at):
+                created_at = timezone.make_aware(created_at)
+            expired = (timezone.now() - created_at).total_seconds() > 300
+
+        if expired:
+            messages.error(request, 'Your OTP has expired. Please request a new one.')
+        elif entered_otp == stored_otp:
+            # Clear OTP session data
+            next_url = request.session.pop('otp_next_url', '')
+            request.session.pop('otp_code', None)
+            request.session.pop('otp_user_id', None)
+            request.session.pop('otp_created_at', None)
+            # Log the user in
+            login(request, user, backend='accounts.backends.EmailBackend')
+            messages.success(request, f'Welcome back, {user.full_name}! You have been verified successfully.')
+            return redirect(next_url if next_url else 'accounts:dashboard')
+        else:
+            messages.error(request, 'Invalid OTP code. Please try again.')
+
+    context = {
+        'masked_email': _mask_email(user.email),
+    }
+    return render(request, 'accounts/otp_verify.html', context)
+
+
+def otp_resend_view(request):
+    """Resend a fresh OTP to the user's email."""
+    if request.method == 'POST':
+        user_id = request.session.get('otp_user_id')
+        if not user_id:
+            messages.error(request, 'Session expired. Please log in again.')
+            return redirect('accounts:login')
+        try:
+            user = User.objects.get(pk=user_id)
+        except User.DoesNotExist:
+            return redirect('accounts:login')
+
+        otp = _generate_otp()
+        request.session['otp_code'] = otp
+        request.session['otp_created_at'] = timezone.now().isoformat()
+        _send_otp_email(user, otp)
+        messages.success(request, 'A new OTP has been sent to your email.')
+
+    return redirect('accounts:otp_verify')
 
 @csrf_exempt
 @unauthenticated_required

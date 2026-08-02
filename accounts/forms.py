@@ -8,6 +8,8 @@ from django.contrib.auth.forms import (
 )
 from django.core.exceptions import ValidationError
 import re
+from django_recaptcha.fields import ReCaptchaField
+from django_recaptcha.widgets import ReCaptchaV2Checkbox
 
 User = get_user_model()
 
@@ -124,6 +126,7 @@ class LoginForm(AuthenticationForm):
             'placeholder': 'Password',
         })
     )
+    captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox())
 
     error_messages = {
         'invalid_login': 'Invalid email or password. Please try again.',

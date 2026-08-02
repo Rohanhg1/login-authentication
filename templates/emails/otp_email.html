@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Your Login OTP Code</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0f0f1a;font-family:'Inter',Arial,sans-serif;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f1a;padding:40px 20px;">
+        <tr>
+            <td align="center">
+                <table width="600" cellpadding="0" cellspacing="0" style="background:linear-gradient(135deg,rgba(99,102,241,0.1),rgba(139,92,246,0.1));border:1px solid rgba(255,255,255,0.1);border-radius:16px;overflow:hidden;">
+                    <!-- Header -->
+                    <tr>
+                        <td style="background:linear-gradient(135deg,#6366f1,#8b5cf6);padding:40px 30px;text-align:center;">
+                            <h1 style="color:#ffffff;margin:0;font-size:24px;">DjangoAuth</h1>
+                            <p style="color:rgba(255,255,255,0.8);margin:10px 0 0;">Login Verification Code</p>
+                        </td>
+                    </tr>
+                    <!-- Body -->
+                    <tr>
+                        <td style="padding:40px 30px;">
+                            <p style="color:#e2e8f0;font-size:16px;margin:0 0 20px;">
+                                Hi <strong>{{ user.first_name }}</strong>,
+                            </p>
+                            <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin:0 0 30px;">
+                                We received a login attempt for your account. Use the code below to complete your sign in.
+                                This code is valid for <strong style="color:#f59e0b;">5 minutes</strong> and can only be used once.
+                            </p>
+
+                            <!-- OTP Code Box -->
+                            <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:30px;">
+                                <tr>
+                                    <td align="center">
+                                        <div style="display:inline-block;background:rgba(99,102,241,0.15);border:2px solid rgba(99,102,241,0.5);border-radius:16px;padding:24px 48px;">
+                                            <p style="color:#94a3b8;font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:2px;">Your OTP Code</p>
+                                            <span style="color:#ffffff;font-size:42px;font-weight:700;letter-spacing:12px;font-family:'Courier New',monospace;">{{ otp }}</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <p style="color:#64748b;font-size:13px;line-height:1.6;margin:0 0 10px;">
+                                ⚠️ <strong style="color:#f59e0b;">Never share this code with anyone.</strong> Our team will never ask for your OTP.
+                            </p>
+                            <p style="color:#64748b;font-size:13px;line-height:1.6;margin:0;">
+                                If you did not attempt to log in, please ignore this email and consider changing your password immediately.
+                            </p>
+                        </td>
+                    </tr>
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding:20px 30px;border-top:1px solid rgba(255,255,255,0.1);text-align:center;">
+                            <p style="color:#64748b;font-size:12px;margin:0;">
+                                &copy; 2026 DjangoAuth. This is an automated email — do not reply.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
