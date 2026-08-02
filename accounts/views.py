@@ -23,6 +23,8 @@ from .forms import (
 )
 from .tokens import email_verification_token
 from .decorators import unauthenticated_required, email_verified_required, admin_required
+from .google_auth import verify_google_token, get_or_create_google_user
+from django.views.decorators.csrf import csrf_exempt
 
 User = get_user_model()
 
@@ -44,7 +46,13 @@ def register_view(request):
             return redirect('accounts:login')
     else:
         form = RegistrationForm()
-    return render(request, 'accounts/register.html', {'form': form})
+    
+    context = {
+        'form': form,
+        'google_client_id': settings.GOOGLE_OAUTH2_CLIENT_ID,
+        'site_url': settings.SITE_URL,
+    }
+    return render(request, 'accounts/register.html', context)
 
 
 # ─── Login ───────────────────────────────────────────────────────────────────
@@ -62,7 +70,50 @@ def login_view(request):
             return redirect(next_url)
     else:
         form = LoginForm()
-    return render(request, 'accounts/login.html', {'form': form})
+        
+    context = {
+        'form': form,
+        'google_client_id': settings.GOOGLE_OAUTH2_CLIENT_ID,
+        'site_url': settings.SITE_URL,
+    }
+    return render(request, 'accounts/login.html', context)
+
+@csrf_exempt
+@unauthenticated_required
+def google_login_view(request):
+    """Handle Google Login callback for Web UI."""
+    if request.method == 'POST':
+        # Google library can send data as form data (credential) or we can send it via JSON
+        token = request.POST.get('credential') or request.POST.get('id_token')
+        
+        # If the request is JSON
+        if not token:
+            import json
+            try:
+                data = json.loads(request.body)
+                token = data.get('credential') or data.get('id_token')
+            except Exception:
+                pass
+                
+        if not token:
+            messages.error(request, 'No Google token provided.')
+            return redirect('accounts:login')
+
+        user_info = verify_google_token(token)
+        if not user_info:
+            messages.error(request, 'Invalid or expired Google token.')
+            return redirect('accounts:login')
+
+        user = get_or_create_google_user(user_info)
+        if not user:
+            messages.error(request, 'Failed to create user from Google token.')
+            return redirect('accounts:login')
+
+        login(request, user)
+        messages.success(request, f'Welcome, {user.full_name}!')
+        return redirect('accounts:dashboard')
+        
+    return redirect('accounts:login')
 
 
 # ─── Logout ──────────────────────────────────────────────────────────────────

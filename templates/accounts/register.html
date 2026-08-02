@@ -4,6 +4,7 @@
 {% block title %}Register - Django Auth{% endblock %}
 
 {% block content %}
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <div class="auth-page">
     <div class="auth-bg-shapes">
         <div class="shape shape-1"></div>
@@ -134,6 +135,26 @@
                             <button type="submit" class="btn btn-primary btn-glow w-100 py-2 mb-3" id="registerBtn">
                                 <i class="bi bi-person-plus me-2"></i> Create Account
                             </button>
+
+                            <div class="d-flex align-items-center mb-3">
+                                <hr class="flex-grow-1 border-secondary">
+                                <span class="mx-2 text-muted small">OR</span>
+                                <hr class="flex-grow-1 border-secondary">
+                            </div>
+
+                            <div id="g_id_onload"
+                                 data-client_id="{{ google_client_id }}"
+                                 data-login_uri="{{ site_url }}{% url 'accounts:google_login' %}"
+                                 data-auto_prompt="false">
+                            </div>
+                            <div class="g_id_signin d-flex justify-content-center w-100"
+                                 data-type="standard"
+                                 data-size="large"
+                                 data-theme="outline"
+                                 data-text="signup_with"
+                                 data-shape="rectangular"
+                                 data-logo_alignment="left">
+                            </div>
                         </form>
                     </div>
                 </div>

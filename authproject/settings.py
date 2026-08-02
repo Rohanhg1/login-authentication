@@ -163,6 +163,9 @@ DEFAULT_FROM_EMAIL = env('EMAIL_HOST_USER', default='noreply@djangoauth.com')
 # Site URL for email links
 SITE_URL = env('SITE_URL', default='http://127.0.0.1:8000')
 
+# Google OAuth
+GOOGLE_OAUTH2_CLIENT_ID = env('GOOGLE_OAUTH2_CLIENT_ID', default='')
+
 # Session settings
 SESSION_COOKIE_AGE = 86400  # 24 hours
 SESSION_COOKIE_SECURE = not DEBUG
