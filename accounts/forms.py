@@ -71,8 +71,9 @@ class RegistrationForm(UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').lower()
-        if User.objects.filter(email=email).exists():
-            raise ValidationError('An account with this email already exists.')
+        count = User.objects.filter(email=email).count()
+        if count >= 3:
+            raise ValidationError('Maximum of 3 accounts can be created with the same email address.')
         return email
 
     def clean_username(self):
@@ -109,14 +110,14 @@ class RegistrationForm(UserCreationForm):
 
 
 class LoginForm(AuthenticationForm):
-    """Custom login form with email as username."""
+    """Custom login form with email or username."""
 
-    username = forms.EmailField(
-        label='Email',
+    username = forms.CharField(
+        label='Email or Username',
         max_length=255,
-        widget=forms.EmailInput(attrs={
+        widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Email Address',
+            'placeholder': 'Email Address or Username',
             'autofocus': True,
         })
     )
@@ -129,7 +130,7 @@ class LoginForm(AuthenticationForm):
     captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox())
 
     error_messages = {
-        'invalid_login': 'Invalid email or password. Please try again.',
+        'invalid_login': 'Invalid email/username or password. Please try again.',
         'inactive': 'This account is inactive. Please contact support.',
     }
 

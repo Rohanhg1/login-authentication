@@ -11,3 +11,5 @@ drf-spectacular==0.30.0
 google-auth>=2.27.0
 requests>=2.31.0
 django-recaptcha>=4.0.0
+django-allauth>=0.61.1
+dj-rest-auth>=6.0.0

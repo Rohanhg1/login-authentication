@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load socialaccount %}
 
 {% block title %}Login - Django Auth{% endblock %}
 
@@ -41,7 +42,7 @@
 
                             <div class="mb-3">
                                 <label for="id_username" class="form-label">
-                                    <i class="bi bi-envelope me-1"></i> Email Address
+                                    <i class="bi bi-person me-1"></i> Email or Username
                                 </label>
                                 {{ form.username }}
                                 {% if form.username.errors %}
@@ -94,24 +95,16 @@
                                 <i class="bi bi-box-arrow-in-right me-2"></i> Sign In
                             </button>
 
-                            <div class="d-flex align-items-center mb-3">
-                                <hr class="flex-grow-1 border-secondary">
-                                <span class="mx-2 text-muted small">OR</span>
-                                <hr class="flex-grow-1 border-secondary">
-                            </div>
-
-                            <div id="g_id_onload"
-                                 data-client_id="{{ google_client_id }}"
-                                 data-login_uri="{{ site_url }}{% url 'accounts:google_login' %}"
-                                 data-auto_prompt="false">
-                            </div>
-                            <div class="g_id_signin d-flex justify-content-center w-100"
-                                 data-type="standard"
-                                 data-size="large"
-                                 data-theme="outline"
-                                 data-text="sign_in_with"
-                                 data-shape="rectangular"
-                                 data-logo_alignment="left">
+                            <div class="d-grid gap-2">
+                                <a href="{% provider_login_url 'google' %}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-google me-2 text-danger"></i> Sign in with Google
+                                </a>
+                                <a href="{% provider_login_url 'github' %}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-github me-2"></i> Sign in with GitHub
+                                </a>
+                                <a href="{% provider_login_url 'apple' %}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-apple me-2"></i> Sign in with Apple
+                                </a>
                             </div>
                         </form>
                     </div>

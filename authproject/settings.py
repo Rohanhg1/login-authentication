@@ -42,6 +42,15 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',
     'drf_spectacular',
     'django_recaptcha',
+    'rest_framework.authtoken',
+    'dj_rest_auth',
+    'dj_rest_auth.registration',
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
+    'allauth.socialaccount.providers.github',
+    'allauth.socialaccount.providers.apple',
     # Local
     'accounts.apps.AccountsConfig',
 ]
@@ -54,6 +63,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'authproject.urls'
@@ -105,6 +115,7 @@ AUTH_USER_MODEL = 'accounts.User'
 AUTHENTICATION_BACKENDS = [
     'accounts.backends.EmailBackend',
     'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
 ]
 
 # Password validation
@@ -163,6 +174,53 @@ DEFAULT_FROM_EMAIL = env('EMAIL_HOST_USER', default='noreply@djangoauth.com')
 
 # Site URL for email links
 SITE_URL = env('SITE_URL', default='http://127.0.0.1:8000')
+
+# Django Allauth Configuration
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_USERNAME_REQUIRED = False
+ACCOUNT_AUTHENTICATION_METHOD = 'email'
+SOCIALACCOUNT_AUTO_SIGNUP = True
+# Don't send verification email on social signup since we use custom email verification
+ACCOUNT_EMAIL_VERIFICATION = 'none'
+
+# Social Account Providers Configuration
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'APP': {
+            'client_id': env('GOOGLE_OAUTH2_CLIENT_ID', default=''),
+            'secret': env('GOOGLE_OAUTH2_SECRET', default=''),
+            'key': ''
+        },
+        'SCOPE': [
+            'profile',
+            'email',
+        ],
+        'AUTH_PARAMS': {
+            'access_type': 'online',
+        },
+    },
+    'github': {
+        'APP': {
+            'client_id': env('GITHUB_CLIENT_ID', default=''),
+            'secret': env('GITHUB_SECRET', default=''),
+            'key': ''
+        }
+    },
+    'apple': {
+        'APP': {
+            'client_id': env('APPLE_CLIENT_ID', default=''),
+            'secret': env('APPLE_SECRET', default=''),
+            'key': env('APPLE_KEY', default=''),
+            'certificate_key': env('APPLE_CERTIFICATE_KEY', default='')
+        }
+    }
+}
+
+# dj-rest-auth configuration
+REST_USE_JWT = True
+JWT_AUTH_COOKIE = 'jwt-auth'
+JWT_AUTH_REFRESH_COOKIE = 'jwt-refresh-token'
 
 # Google OAuth
 GOOGLE_OAUTH2_CLIENT_ID = env('GOOGLE_OAUTH2_CLIENT_ID', default='')

@@ -16,6 +16,7 @@ def home_redirect(request):
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls', namespace='accounts')),
+    path('accounts/', include('allauth.urls')),
 
     # ─── REST API ────────────────────────────────────────────────────────────
     path('api/v1/', include('accounts.api.urls', namespace='api')),

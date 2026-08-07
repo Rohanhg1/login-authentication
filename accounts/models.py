@@ -11,7 +11,7 @@ class User(AbstractUser):
         USER = 'user', 'User'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    email = models.EmailField(unique=True, max_length=255)
+    email = models.EmailField(max_length=255, db_index=True)  # Uniqueness enforced at form level (max 3 accounts per email)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.USER)
     is_email_verified = models.BooleanField(default=False)
 

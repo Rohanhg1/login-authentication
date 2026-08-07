@@ -9,7 +9,7 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('otp-verify/', views.otp_verify_view, name='otp_verify'),
     path('otp-resend/', views.otp_resend_view, name='otp_resend'),
-    path('google-login/', views.google_login_view, name='google_login'),
+
     path('logout/', views.logout_view, name='logout'),
 
     # Email Verification

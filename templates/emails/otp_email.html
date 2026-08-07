@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Your Login OTP Code</title>
+    <title>Your Account Verification Code</title>
 </head>
 <body style="margin:0;padding:0;background-color:#0f0f1a;font-family:'Inter',Arial,sans-serif;">
     <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f1a;padding:40px 20px;">
@@ -13,7 +13,7 @@
                     <tr>
                         <td style="background:linear-gradient(135deg,#6366f1,#8b5cf6);padding:40px 30px;text-align:center;">
                             <h1 style="color:#ffffff;margin:0;font-size:24px;">DjangoAuth</h1>
-                            <p style="color:rgba(255,255,255,0.8);margin:10px 0 0;">Login Verification Code</p>
+                            <p style="color:rgba(255,255,255,0.8);margin:10px 0 0;">Account Verification Code</p>
                         </td>
                     </tr>
                     <!-- Body -->
@@ -23,7 +23,7 @@
                                 Hi <strong>{{ user.first_name }}</strong>,
                             </p>
                             <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin:0 0 30px;">
-                                We received a login attempt for your account. Use the code below to complete your sign in.
+                                Thank you for signing up! Use the code below to verify your email address and activate your account.
                                 This code is valid for <strong style="color:#f59e0b;">5 minutes</strong> and can only be used once.
                             </p>
 
@@ -43,7 +43,7 @@
                                 ⚠️ <strong style="color:#f59e0b;">Never share this code with anyone.</strong> Our team will never ask for your OTP.
                             </p>
                             <p style="color:#64748b;font-size:13px;line-height:1.6;margin:0;">
-                                If you did not attempt to log in, please ignore this email and consider changing your password immediately.
+                                If you did not create an account, please ignore this email.
                             </p>
                         </td>
                     </tr>

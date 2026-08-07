@@ -28,7 +28,6 @@ from ..tokens import email_verification_token
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
-from accounts.google_auth import verify_google_token, get_or_create_google_user
 
 
 # ─── Helper Functions ────────────────────────────────────────────────────────
@@ -147,66 +146,6 @@ class LoginAPIView(APIView):
             'user': UserSerializer(user).data,
         }, status=status.HTTP_200_OK)
 
-
-# ─── Google Login ────────────────────────────────────────────────────────────
-
-class GoogleLoginAPIView(APIView):
-    """
-    Login with Google ID Token to get JWT tokens.
-
-    POST /api/v1/auth/google/
-    Body: { id_token }
-    Returns: { access, refresh, user }
-    """
-    permission_classes = [AllowAny]
-
-    @extend_schema(
-        summary="Google Login",
-        request=inline_serializer(
-            name='GoogleLoginRequest',
-            fields={'id_token': serializers.CharField()}
-        ),
-        responses={
-            200: inline_serializer(
-                name='GoogleLoginResponse',
-                fields={
-                    'message': serializers.CharField(),
-                    'tokens': inline_serializer(
-                        name='GoogleTokenPair',
-                        fields={
-                            'access': serializers.CharField(),
-                            'refresh': serializers.CharField(),
-                        }
-                    ),
-                    'user': UserSerializer(),
-                }
-            ),
-            400: inline_serializer(
-                name='GoogleLoginError',
-                fields={'error': serializers.CharField()}
-            )
-        }
-    )
-    def post(self, request):
-        id_token = request.data.get('id_token')
-        if not id_token:
-            return Response({'error': 'id_token is required'}, status=status.HTTP_400_BAD_REQUEST)
-
-        user_info = verify_google_token(id_token)
-        if not user_info:
-            return Response({'error': 'Invalid or expired Google token'}, status=status.HTTP_400_BAD_REQUEST)
-
-        user = get_or_create_google_user(user_info)
-        if not user:
-            return Response({'error': 'Failed to create user from Google token'}, status=status.HTTP_400_BAD_REQUEST)
-
-        tokens = _get_tokens_for_user(user)
-
-        return Response({
-            'message': f'Welcome, {user.full_name}!',
-            'tokens': tokens,
-            'user': UserSerializer(user).data,
-        }, status=status.HTTP_200_OK)
 
 
 # ─── Logout ──────────────────────────────────────────────────────────────────

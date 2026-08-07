@@ -26,7 +26,7 @@ from .forms import (
 )
 from .tokens import email_verification_token
 from .decorators import unauthenticated_required, email_verified_required, admin_required
-from .google_auth import verify_google_token, get_or_create_google_user
+
 from django.views.decorators.csrf import csrf_exempt
 
 User = get_user_model()
@@ -36,17 +36,23 @@ User = get_user_model()
 
 @unauthenticated_required
 def register_view(request):
-    """Handle user registration."""
+    """Handle user registration — send OTP to email for verification."""
     if request.method == 'POST':
         form = RegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
-            _send_verification_email(request, user)
+            # Generate OTP and store in session for email verification
+            otp = _generate_otp()
+            request.session['otp_user_id'] = str(user.pk)
+            request.session['otp_code'] = otp
+            request.session['otp_created_at'] = timezone.now().isoformat()
+            request.session['otp_purpose'] = 'registration'
+            _send_otp_email(user, otp)
             messages.success(
                 request,
-                'Account created successfully! Please check your email to verify your account.'
+                'Account created! Please check your email for the OTP to verify your account.'
             )
-            return redirect('accounts:login')
+            return redirect('accounts:otp_verify')
     else:
         form = RegistrationForm()
     
@@ -62,19 +68,15 @@ def register_view(request):
 
 @unauthenticated_required
 def login_view(request):
-    """Handle user login with email — on success, trigger Email OTP step."""
+    """Handle user login with email — authenticate and log in directly."""
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
-            # Don't log in yet — store user ID in session and send OTP
-            otp = _generate_otp()
-            request.session['otp_user_id'] = str(user.pk)
-            request.session['otp_code'] = otp
-            request.session['otp_created_at'] = timezone.now().isoformat()
-            request.session['otp_next_url'] = request.GET.get('next', '')
-            _send_otp_email(user, otp)
-            return redirect('accounts:otp_verify')
+            login(request, user, backend='accounts.backends.EmailBackend')
+            messages.success(request, f'Welcome back, {user.full_name}!')
+            next_url = request.GET.get('next', '')
+            return redirect(next_url if next_url else 'accounts:dashboard')
     else:
         form = LoginForm()
         
@@ -94,8 +96,8 @@ def _generate_otp():
 
 
 def _send_otp_email(user, otp):
-    """Send the OTP code to the user's email."""
-    subject = 'Your Login Verification Code - Django Auth'
+    """Send the OTP code to the user's email for account verification."""
+    subject = 'Your Account Verification Code - Django Auth'
     message = render_to_string('emails/otp_email.html', {
         'user': user,
         'otp': otp,
@@ -116,17 +118,17 @@ def _mask_email(email):
 # ─── OTP Verify ──────────────────────────────────────────────────────────────
 
 def otp_verify_view(request):
-    """Verify the OTP code entered by the user after login."""
+    """Verify the OTP code entered by the user during registration."""
     user_id = request.session.get('otp_user_id')
     if not user_id:
-        messages.error(request, 'Session expired. Please log in again.')
-        return redirect('accounts:login')
+        messages.error(request, 'Session expired. Please register again.')
+        return redirect('accounts:register')
 
     try:
         user = User.objects.get(pk=user_id)
     except User.DoesNotExist:
-        messages.error(request, 'User not found. Please log in again.')
-        return redirect('accounts:login')
+        messages.error(request, 'User not found. Please register again.')
+        return redirect('accounts:register')
 
     if request.method == 'POST':
         entered_otp = request.POST.get('otp', '').strip()
@@ -145,14 +147,15 @@ def otp_verify_view(request):
             messages.error(request, 'Your OTP has expired. Please request a new one.')
         elif entered_otp == stored_otp:
             # Clear OTP session data
-            next_url = request.session.pop('otp_next_url', '')
             request.session.pop('otp_code', None)
             request.session.pop('otp_user_id', None)
             request.session.pop('otp_created_at', None)
-            # Log the user in
-            login(request, user, backend='accounts.backends.EmailBackend')
-            messages.success(request, f'Welcome back, {user.full_name}! You have been verified successfully.')
-            return redirect(next_url if next_url else 'accounts:dashboard')
+            request.session.pop('otp_purpose', None)
+            # Mark email as verified
+            user.is_email_verified = True
+            user.save()
+            messages.success(request, 'Your email has been verified successfully! Please log in.')
+            return redirect('accounts:login')
         else:
             messages.error(request, 'Invalid OTP code. Please try again.')
 
@@ -163,16 +166,16 @@ def otp_verify_view(request):
 
 
 def otp_resend_view(request):
-    """Resend a fresh OTP to the user's email."""
+    """Resend a fresh OTP to the user's email during registration."""
     if request.method == 'POST':
         user_id = request.session.get('otp_user_id')
         if not user_id:
-            messages.error(request, 'Session expired. Please log in again.')
-            return redirect('accounts:login')
+            messages.error(request, 'Session expired. Please register again.')
+            return redirect('accounts:register')
         try:
             user = User.objects.get(pk=user_id)
         except User.DoesNotExist:
-            return redirect('accounts:login')
+            return redirect('accounts:register')
 
         otp = _generate_otp()
         request.session['otp_code'] = otp
@@ -181,43 +184,6 @@ def otp_resend_view(request):
         messages.success(request, 'A new OTP has been sent to your email.')
 
     return redirect('accounts:otp_verify')
-
-@csrf_exempt
-@unauthenticated_required
-def google_login_view(request):
-    """Handle Google Login callback for Web UI."""
-    if request.method == 'POST':
-        # Google library can send data as form data (credential) or we can send it via JSON
-        token = request.POST.get('credential') or request.POST.get('id_token')
-        
-        # If the request is JSON
-        if not token:
-            import json
-            try:
-                data = json.loads(request.body)
-                token = data.get('credential') or data.get('id_token')
-            except Exception:
-                pass
-                
-        if not token:
-            messages.error(request, 'No Google token provided.')
-            return redirect('accounts:login')
-
-        user_info = verify_google_token(token)
-        if not user_info:
-            messages.error(request, 'Invalid or expired Google token.')
-            return redirect('accounts:login')
-
-        user = get_or_create_google_user(user_info)
-        if not user:
-            messages.error(request, 'Failed to create user from Google token.')
-            return redirect('accounts:login')
-
-        login(request, user)
-        messages.success(request, f'Welcome, {user.full_name}!')
-        return redirect('accounts:dashboard')
-        
-    return redirect('accounts:login')
 
 
 # ─── Logout ──────────────────────────────────────────────────────────────────
@@ -476,10 +442,11 @@ def check_username(request):
 
 
 def check_email(request):
-    """AJAX endpoint to check email availability."""
+    """AJAX endpoint to check email availability (max 3 accounts per email)."""
     email = request.GET.get('email', '').lower()
-    is_taken = User.objects.filter(email=email).exists()
-    return JsonResponse({'is_taken': is_taken})
+    count = User.objects.filter(email=email).count()
+    is_taken = count >= 3
+    return JsonResponse({'is_taken': is_taken, 'count': count, 'remaining': max(0, 3 - count)})
 
 
 # ─── Error Handlers ─────────────────────────────────────────────────────────

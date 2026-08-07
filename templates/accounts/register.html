@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load socialaccount %}
 
 {% block title %}Register - Django Auth{% endblock %}
 
@@ -142,18 +143,16 @@
                                 <hr class="flex-grow-1 border-secondary">
                             </div>
 
-                            <div id="g_id_onload"
-                                 data-client_id="{{ google_client_id }}"
-                                 data-login_uri="{{ site_url }}{% url 'accounts:google_login' %}"
-                                 data-auto_prompt="false">
-                            </div>
-                            <div class="g_id_signin d-flex justify-content-center w-100"
-                                 data-type="standard"
-                                 data-size="large"
-                                 data-theme="outline"
-                                 data-text="signup_with"
-                                 data-shape="rectangular"
-                                 data-logo_alignment="left">
+                            <div class="d-grid gap-2">
+                                <a href="{% provider_login_url 'google' %}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-google me-2 text-danger"></i> Sign up with Google
+                                </a>
+                                <a href="{% provider_login_url 'github' %}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-github me-2"></i> Sign up with GitHub
+                                </a>
+                                <a href="{% provider_login_url 'apple' %}" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-apple me-2"></i> Sign up with Apple
+                                </a>
                             </div>
                         </form>
                     </div>

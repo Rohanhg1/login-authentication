@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 from . import views
+from . import social_views
 
 app_name = 'api'
 
@@ -8,7 +9,12 @@ urlpatterns = [
     # ─── Auth ────────────────────────────────────────────────────────────────
     path('auth/register/', views.RegisterAPIView.as_view(), name='register'),
     path('auth/login/', views.LoginAPIView.as_view(), name='login'),
-    path('auth/google/', views.GoogleLoginAPIView.as_view(), name='google_login'),
+    
+    # ─── Social Auth ─────────────────────────────────────────────────────────
+    path('auth/social/google/', social_views.GoogleLogin.as_view(), name='google_login'),
+    path('auth/social/github/', social_views.GitHubLogin.as_view(), name='github_login'),
+    path('auth/social/apple/', social_views.AppleLogin.as_view(), name='apple_login'),
+
     path('auth/logout/', views.LogoutAPIView.as_view(), name='logout'),
     path('auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 

@@ -1,24 +1,23 @@
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 
 User = get_user_model()
 
 
 class EmailBackend(ModelBackend):
-    """Authenticate using email address instead of username."""
+    """Authenticate using email address or username."""
 
     def authenticate(self, request, username=None, password=None, **kwargs):
-        email = username or kwargs.get('email')
-        if not email:
+        login_id = username or kwargs.get('email')
+        if not login_id:
             return None
 
-        try:
-            user = User.objects.get(email=email.lower())
-        except User.DoesNotExist:
-            return None
-
-        if user.check_password(password) and self.user_can_authenticate(user):
-            return user
+        # Use filter() to support multiple accounts per email/username
+        users = User.objects.filter(Q(email__iexact=login_id) | Q(username__iexact=login_id))
+        for user in users:
+            if user.check_password(password) and self.user_can_authenticate(user):
+                return user
         return None
 
     def get_user(self, user_id):
