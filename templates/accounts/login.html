@@ -42,12 +42,24 @@
 
                             <div class="mb-3">
                                 <label for="id_username" class="form-label">
-                                    <i class="bi bi-person me-1"></i> Email or Username
+                                    <i class="bi bi-person me-1"></i> Username
                                 </label>
                                 {{ form.username }}
                                 {% if form.username.errors %}
                                 <div class="invalid-feedback d-block">
                                     {% for error in form.username.errors %}{{ error }}{% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_email" class="form-label">
+                                    <i class="bi bi-envelope me-1"></i> Email Address
+                                </label>
+                                {{ form.email }}
+                                {% if form.email.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.email.errors %}{{ error }}{% endfor %}
                                 </div>
                                 {% endif %}
                             </div>

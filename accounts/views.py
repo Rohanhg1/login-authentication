@@ -68,15 +68,27 @@ def register_view(request):
 
 @unauthenticated_required
 def login_view(request):
-    """Handle user login with email — authenticate and log in directly."""
+    """Handle user login with 3-credentials — trigger 2FA email OTP."""
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
-            login(request, user, backend='accounts.backends.EmailBackend')
-            messages.success(request, f'Welcome back, {user.full_name}!')
+            
+            # Generate 2FA OTP
+            otp = _generate_otp()
+            request.session['login_2fa_user_id'] = str(user.pk)
+            request.session['login_2fa_otp'] = otp
+            request.session['login_2fa_created_at'] = timezone.now().isoformat()
+            
+            # Save the 'next' URL if present to redirect after 2FA
             next_url = request.GET.get('next', '')
-            return redirect(next_url if next_url else 'accounts:dashboard')
+            if next_url:
+                request.session['login_2fa_next_url'] = next_url
+                
+            _send_otp_email(user, otp)
+            
+            messages.info(request, 'Please enter the 2FA code sent to your email.')
+            return redirect('accounts:login_2fa_verify')
     else:
         form = LoginForm()
         
@@ -86,6 +98,78 @@ def login_view(request):
         'site_url': settings.SITE_URL,
     }
     return render(request, 'accounts/login.html', context)
+
+
+@unauthenticated_required
+def login_2fa_verify_view(request):
+    """Verify the 2FA OTP code entered by the user during login."""
+    user_id = request.session.get('login_2fa_user_id')
+    if not user_id:
+        messages.error(request, 'Session expired. Please log in again.')
+        return redirect('accounts:login')
+
+    try:
+        user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        messages.error(request, 'User not found. Please log in again.')
+        return redirect('accounts:login')
+
+    if request.method == 'POST':
+        entered_otp = request.POST.get('otp', '').strip()
+        stored_otp = request.session.get('login_2fa_otp', '')
+        created_at_str = request.session.get('login_2fa_created_at', '')
+
+        # Check expiry (5 minutes)
+        expired = False
+        if created_at_str:
+            created_at = timezone.datetime.fromisoformat(created_at_str)
+            if timezone.is_naive(created_at):
+                created_at = timezone.make_aware(created_at)
+            expired = (timezone.now() - created_at).total_seconds() > 300
+
+        if expired:
+            messages.error(request, 'Your 2FA code has expired. Please request a new one.')
+        elif entered_otp == stored_otp:
+            # Clear OTP session data
+            request.session.pop('login_2fa_otp', None)
+            request.session.pop('login_2fa_user_id', None)
+            request.session.pop('login_2fa_created_at', None)
+            next_url = request.session.pop('login_2fa_next_url', '')
+
+            # Log the user in
+            login(request, user, backend='accounts.backends.EmailBackend')
+            messages.success(request, f'Welcome back, {user.full_name}!')
+            
+            return redirect(next_url if next_url else 'accounts:dashboard')
+        else:
+            messages.error(request, 'Invalid 2FA code. Please try again.')
+
+    context = {
+        'masked_email': _mask_email(user.email),
+    }
+    return render(request, 'accounts/login_2fa.html', context)
+
+
+@unauthenticated_required
+def login_2fa_resend_view(request):
+    """Resend a fresh 2FA OTP to the user's email during login."""
+    if request.method == 'POST':
+        user_id = request.session.get('login_2fa_user_id')
+        if not user_id:
+            messages.error(request, 'Session expired. Please log in again.')
+            return redirect('accounts:login')
+        try:
+            user = User.objects.get(pk=user_id)
+        except User.DoesNotExist:
+            return redirect('accounts:login')
+
+        otp = _generate_otp()
+        request.session['login_2fa_otp'] = otp
+        request.session['login_2fa_created_at'] = timezone.now().isoformat()
+        _send_otp_email(user, otp)
+        messages.success(request, 'A new 2FA code has been sent to your email.')
+
+    return redirect('accounts:login_2fa_verify')
 
 
 # ─── OTP Helpers ─────────────────────────────────────────────────────────────

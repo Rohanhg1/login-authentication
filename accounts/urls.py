@@ -7,6 +7,8 @@ urlpatterns = [
     # Authentication
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),
+    path('login-2fa/', views.login_2fa_verify_view, name='login_2fa_verify'),
+    path('login-2fa-resend/', views.login_2fa_resend_view, name='login_2fa_resend'),
     path('otp-verify/', views.otp_verify_view, name='otp_verify'),
     path('otp-resend/', views.otp_resend_view, name='otp_resend'),
 

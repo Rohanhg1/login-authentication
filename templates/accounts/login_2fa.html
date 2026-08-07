@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify 2FA - Django Auth{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="container">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-md-5 col-lg-4">
+                <div class="text-center mb-4">
+                    <div class="auth-logo">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <h1 class="fw-bold mt-3">Two-Factor Authentication</h1>
+                    <p class="text-muted">
+                        A 6-digit login code was sent to<br>
+                        <strong class="text-primary">{{ masked_email }}</strong>
+                    </p>
+                </div>
+
+                <div class="card card-glass">
+                    <div class="card-body p-4">
+
+                        {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-glass d-flex align-items-center mb-3" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            <div>{{ message }}</div>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+
+                        <form method="POST" id="otpForm" novalidate>
+                            {% csrf_token %}
+
+                            <div class="mb-4">
+                                <label class="form-label text-center d-block mb-3">
+                                    <i class="bi bi-123 me-1"></i> Enter 6-Digit Code
+                                </label>
+
+                                <!-- OTP Input Boxes -->
+                                <div class="d-flex justify-content-between gap-2 mb-2" id="otpInputs">
+                                    <input type="text" maxlength="1" class="form-control text-center fw-bold fs-4 otp-box" id="otp_0" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                                    <input type="text" maxlength="1" class="form-control text-center fw-bold fs-4 otp-box" id="otp_1" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                                    <input type="text" maxlength="1" class="form-control text-center fw-bold fs-4 otp-box" id="otp_2" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                                    <input type="text" maxlength="1" class="form-control text-center fw-bold fs-4 otp-box" id="otp_3" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                                    <input type="text" maxlength="1" class="form-control text-center fw-bold fs-4 otp-box" id="otp_4" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                                    <input type="text" maxlength="1" class="form-control text-center fw-bold fs-4 otp-box" id="otp_5" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                                </div>
+
+                                <!-- Hidden combined OTP field -->
+                                <input type="hidden" name="otp" id="combinedOtp">
+
+                                <div id="otpError" class="invalid-feedback d-none text-center">
+                                    Please enter the complete 6-digit code.
+                                </div>
+                            </div>
+
+                            <!-- Countdown Timer -->
+                            <div class="text-center mb-3">
+                                <small class="text-muted">
+                                    <i class="bi bi-clock me-1"></i>
+                                    Code expires in <span id="countdown" class="fw-bold text-warning">05:00</span>
+                                </small>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-glow w-100 py-2 mb-3" id="verifyBtn">
+                                <i class="bi bi-shield-check me-2"></i> Verify & Sign In
+                            </button>
+                        </form>
+
+                        <!-- Resend OTP -->
+                        <div class="text-center">
+                            <span class="text-muted small">Didn't receive the code? </span>
+                            <form method="POST" action="{% url 'accounts:login_2fa_resend' %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold link-primary"
+                                        id="resendBtn">
+                                    Resend Code
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+
+                <p class="text-center mt-4 text-muted">
+                    <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-semibold link-primary">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Login
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.otp-box {
+    width: 50px !important;
+    height: 58px;
+    border-radius: 12px;
+    font-size: 1.5rem !important;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    caret-color: transparent;
+}
+.otp-box:focus {
+    border-color: var(--primary, #6366f1);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.25);
+    background: rgba(99,102,241,0.1);
+    outline: none;
+}
+.otp-box.filled {
+    border-color: rgba(99,102,241,0.6);
+    background: rgba(99,102,241,0.12);
+}
+</style>
+
+<script>
+(function () {
+    const boxes = Array.from(document.querySelectorAll('.otp-box'));
+    const combined = document.getElementById('combinedOtp');
+    const errorDiv = document.getElementById('otpError');
+    const form = document.getElementById('otpForm');
+
+    // Auto-focus first box
+    boxes[0].focus();
+
+    boxes.forEach((box, idx) => {
+        box.addEventListener('input', e => {
+            const val = e.target.value.replace(/\D/g, '');
+            box.value = val ? val[val.length - 1] : '';
+            box.classList.toggle('filled', !!box.value);
+            if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+        });
+
+        box.addEventListener('keydown', e => {
+            if (e.key === 'Backspace' && !box.value && idx > 0) {
+                boxes[idx - 1].focus();
+                boxes[idx - 1].value = '';
+                boxes[idx - 1].classList.remove('filled');
+            }
+        });
+
+        box.addEventListener('paste', e => {
+            e.preventDefault();
+            const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+            pasted.split('').slice(0, 6).forEach((ch, i) => {
+                if (boxes[i]) {
+                    boxes[i].value = ch;
+                    boxes[i].classList.add('filled');
+                }
+            });
+            const nextEmpty = boxes.find(b => !b.value);
+            (nextEmpty || boxes[boxes.length - 1]).focus();
+        });
+    });
+
+    form.addEventListener('submit', e => {
+        const otp = boxes.map(b => b.value).join('');
+        if (otp.length < 6) {
+            e.preventDefault();
+            errorDiv.classList.remove('d-none');
+            boxes.forEach(b => b.classList.add('is-invalid'));
+            return;
+        }
+        combined.value = otp;
+    });
+
+    // Countdown Timer — 5 minutes
+    let seconds = 300;
+    const el = document.getElementById('countdown');
+    const resendBtn = document.getElementById('resendBtn');
+
+    const interval = setInterval(() => {
+        seconds--;
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        el.textContent = `${m}:${s}`;
+        if (seconds <= 0) {
+            clearInterval(interval);
+            el.textContent = 'Expired';
+            el.classList.replace('text-warning', 'text-danger');
+        }
+    }, 1000);
+})();
+</script>
+{% endblock %}

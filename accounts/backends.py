@@ -6,18 +6,23 @@ User = get_user_model()
 
 
 class EmailBackend(ModelBackend):
-    """Authenticate using email address or username."""
+    """Authenticate using username, email, and password."""
 
-    def authenticate(self, request, username=None, password=None, **kwargs):
-        login_id = username or kwargs.get('email')
-        if not login_id:
+    def authenticate(self, request, username=None, email=None, password=None, **kwargs):
+        if not username or not email:
             return None
 
-        # Use filter() to support multiple accounts per email/username
-        users = User.objects.filter(Q(email__iexact=login_id) | Q(username__iexact=login_id))
-        for user in users:
-            if user.check_password(password) and self.user_can_authenticate(user):
-                return user
+        # Query for user matching BOTH username and email
+        try:
+            user = User.objects.get(username__iexact=username, email__iexact=email)
+        except User.DoesNotExist:
+            return None
+        except User.MultipleObjectsReturned:
+            # Should not happen since username is unique, but just in case
+            user = User.objects.filter(username__iexact=username, email__iexact=email).first()
+
+        if user and user.check_password(password) and self.user_can_authenticate(user):
+            return user
         return None
 
     def get_user(self, user_id):

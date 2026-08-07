@@ -109,16 +109,24 @@ class RegistrationForm(UserCreationForm):
         return user
 
 
-class LoginForm(AuthenticationForm):
-    """Custom login form with email or username."""
-
+class LoginForm(forms.Form):
+    """Custom login form requiring username, email, and password."""
+    
     username = forms.CharField(
-        label='Email or Username',
+        label='Username',
         max_length=255,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Email Address or Username',
+            'placeholder': 'Username',
             'autofocus': True,
+        })
+    )
+    email = forms.EmailField(
+        label='Email Address',
+        max_length=255,
+        widget=forms.EmailInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Email Address',
         })
     )
     password = forms.CharField(
@@ -130,9 +138,50 @@ class LoginForm(AuthenticationForm):
     captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox())
 
     error_messages = {
-        'invalid_login': 'Invalid email/username or password. Please try again.',
+        'invalid_login': 'Invalid username, email, or password. Please try again.',
         'inactive': 'This account is inactive. Please contact support.',
     }
+
+    def __init__(self, request=None, *args, **kwargs):
+        """
+        The 'request' parameter is set for custom authentication
+        to inspect request information (e.g. IP address).
+        """
+        self.request = request
+        self.user_cache = None
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        username = self.cleaned_data.get('username')
+        email = self.cleaned_data.get('email')
+        password = self.cleaned_data.get('password')
+
+        if username and email and password:
+            from django.contrib.auth import authenticate
+            self.user_cache = authenticate(self.request, username=username, email=email, password=password)
+            if self.user_cache is None:
+                raise forms.ValidationError(
+                    self.error_messages['invalid_login'],
+                    code='invalid_login',
+                )
+            else:
+                self.confirm_login_allowed(self.user_cache)
+
+        return self.cleaned_data
+
+    def confirm_login_allowed(self, user):
+        """
+        Controls whether the given User may log in. This is a policy setting,
+        independent of end-user authentication.
+        """
+        if not user.is_active:
+            raise forms.ValidationError(
+                self.error_messages['inactive'],
+                code='inactive',
+            )
+
+    def get_user(self):
+        return self.user_cache
 
 
 class ForgotPasswordForm(forms.Form):
